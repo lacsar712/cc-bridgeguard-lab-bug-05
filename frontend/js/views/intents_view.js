@@ -1,7 +1,7 @@
 const BGIntentsView = {
   props: ["refreshKey"],
   data() {
-    return { summary: null, rows: [], error: '', note: '', filter: '' };
+    return { rows: [], error: "", filter: "" };
   },
   computed: {
     filtered() {
@@ -14,44 +14,38 @@ const BGIntentsView = {
     <section class="panel bridge-panel">
       <header class="panel-head">
         <h2>锁定意图</h2>
-        <p class="hint">跨链桥铸赎守卫 · 锁定意图视图</p>
+        <p class="hint">原链锁定意图登记：draft 锁定后才可封存见证、走正式铸造；影子草案不计正式账</p>
         <input class="filter" v-model="filter" placeholder="筛选关键字…" />
       </header>
-      
-      <details class="help-block">
-        <summary>守卫台说明 · 锁定意图</summary>
-        <p>本页用于观测跨链铸赎守卫台中的锁定意图数据。正式铸造凭证须先封存见证；赎回册回写须已开挑战期锁；原链释放在挑战满期且赎回册入账后方可执行。</p>
-        <p>影子草案路径仅供题面 H3 切口预留，不计入正式账口径。</p>
-        <ul>
-          <li>域：其它垂类行业 / web3 跨链桥资产铸赎</li>
-          <li>写路径互斥：正式拒写 vs 影子升正（须择一）</li>
-          <li>空桩：终局性预言机桥、合规筛查桥返回 501</li>
-        </ul>
-      </details>
+
       <p v-if="error" class="err">{{ error }}</p>
-      
-        <table class="data-table" v-if="filtered.length">
-          <thead><tr><th>ID</th><th>详情</th><th>状态</th></tr></thead>
-          <tbody>
-            <tr v-for="r in filtered" :key="r.id">
-              <td>{{ r.id }}</td>
-              <td class="mono">{{ JSON.stringify(r).slice(0,120) }}…</td>
-              <td>{{ r.status || r.voucher_kind || '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-else class="hint">暂无记录</p>
+
+      <table class="data-table" v-if="filtered.length">
+        <thead>
+          <tr><th>ID</th><th>意图号</th><th>跨链桥</th><th>资产/金额</th><th>状态</th><th>存证接收方</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in filtered" :key="r.id">
+            <td>{{ r.id }}</td>
+            <td class="mono">{{ r.intent_code }}</td>
+            <td>{{ r.bridge_title || r.bridge_id }}</td>
+            <td class="mono">{{ r.asset_symbol }} {{ r.amount_wei }}</td>
+            <td><span :class="['badge', r.status === 'draft' ? 'draft' : 'official']">{{ r.status }}</span></td>
+            <td class="mono">{{ r.dst_recipient || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="hint">暂无记录</p>
     </section>
   `,
-      data() { return { rows: [], error: '', note: '' }; },
-      async mounted() { await this.reload(); },
-      watch: { refreshKey() { this.reload(); } },
-      methods: {
-        async reload() {
-          try {
-            this.rows = await BridgeAPI.list_intents();
-            this.error = '';
-          } catch (e) { this.error = e.message; }
-        },
-      },
+  async mounted() { await this.reload(); },
+  watch: { refreshKey() { this.reload(); } },
+  methods: {
+    async reload() {
+      try {
+        this.rows = await BridgeAPI.list_intents();
+        this.error = "";
+      } catch (e) { this.error = e.message; }
+    },
+  },
 };

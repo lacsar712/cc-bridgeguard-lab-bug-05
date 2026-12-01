@@ -1,7 +1,7 @@
 const BGStubsView = {
   props: ["refreshKey"],
   data() {
-    return { summary: null, rows: [], error: '', note: '', filter: '' };
+    return { rows: [], error: "", note: "", filter: "" };
   },
   computed: {
     filtered() {
@@ -14,33 +14,41 @@ const BGStubsView = {
     <section class="panel bridge-panel">
       <header class="panel-head">
         <h2>空桩模块</h2>
-        <p class="hint">跨链桥铸赎守卫 · 空桩模块视图</p>
+        <p class="hint">终局性预言机桥 / 合规筛查桥为空桩，探测须返回 501，不参与铸赎正式账</p>
         <input class="filter" v-model="filter" placeholder="筛选关键字…" />
       </header>
-      
-      <details class="help-block">
-        <summary>守卫台说明 · 空桩模块</summary>
-        <p>本页用于观测跨链铸赎守卫台中的空桩模块数据。正式铸造凭证须先封存见证；赎回册回写须已开挑战期锁；原链释放在挑战满期且赎回册入账后方可执行。</p>
-        <p>影子草案路径仅供题面 H3 切口预留，不计入正式账口径。</p>
-        <ul>
-          <li>域：其它垂类行业 / web3 跨链桥资产铸赎</li>
-          <li>写路径互斥：正式拒写 vs 影子升正（须择一）</li>
-          <li>空桩：终局性预言机桥、合规筛查桥返回 501</li>
-        </ul>
-      </details>
+
       <p v-if="error" class="err">{{ error }}</p>
-      
-        <li v-for="s in filtered" :key="s.key">
-          {{ s.title }} — <button @click="ping(s.key)">探测</button> {{ note }}
-        </li>
+      <p v-if="note" class="hint">{{ note }}</p>
+
+      <div class="stub-grid" v-if="filtered.length">
+        <div class="stat" v-for="s in filtered" :key="s.key">
+          <span>{{ s.title }}</span>
+          <b><span class="badge stub">{{ s.status }}</span></b>
+          <div class="actions">
+            <button @click="ping(s.key)">探测空桩</button>
+          </div>
+        </div>
+      </div>
+      <p v-else class="hint">暂无空桩</p>
     </section>
   `,
-      async mounted() { await this.load(); },
-      methods: {
-        async load() { this.rows = await BridgeAPI.stubs(); },
-        async ping(key) {
-          try { await BridgeAPI.callStub(key); this.note = '意外成功'; }
-          catch (e) { this.note = 'HTTP ' + e.status; }
-        },
-      },
+  async mounted() { await this.load(); },
+  watch: { refreshKey() { this.load(); } },
+  methods: {
+    async load() {
+      try {
+        this.rows = await BridgeAPI.stubs();
+        this.error = "";
+      } catch (e) { this.error = e.message; }
+    },
+    async ping(key) {
+      try {
+        await BridgeAPI.callStub(key);
+        this.note = "意外成功（空桩应返回 501）";
+      } catch (e) {
+        this.note = key + " 探测结果：HTTP " + e.status + "（空桩未实现，符合预期）";
+      }
+    },
+  },
 };

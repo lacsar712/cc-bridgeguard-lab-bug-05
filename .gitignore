@@ -1,0 +1,13 @@
+# 本地虚拟环境与缓存
+.venv/
+__pycache__/
+*.pyc
+
+# 测试/运行期临时库
+data/test_*.db
+data/e2e_*.db
+data/recon_*.db
+data/static_check.db
+
+# 本地安装日志
+.pip_install*.log

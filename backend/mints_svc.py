@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from auth import current_user, require_roles
 from db import audit, connect, row_to_dict, rows_to_list, record_change
 from policies import count_official_mints, require_attestation_sealed
+from shadow_mint_svc import create_shadow_mint
 
 router = APIRouter(prefix="/api/xchain/mint-vouchers", tags=["mint-vouchers"])
 
@@ -84,24 +85,14 @@ def mint_official(body: MintBody, user=Depends(require_roles("operator", "admin"
 
 @router.post("/shadow")
 def mint_shadow(body: MintBody, user=Depends(require_roles("operator", "admin"))):
-    with connect() as conn:
-        if conn.execute("SELECT id FROM mint_vouchers WHERE voucher_code=?", (body.voucher_code,)).fetchone():
-            raise HTTPException(409, "凭证号重复")
-        cur = conn.execute(
-            "INSERT INTO mint_vouchers(voucher_code,intent_id,attestation_id,voucher_kind,status,dst_chain_id,"
-            "minted_amount,minted_at,minted_by,note) VALUES(?,?,?,?,?,?,?,?,?,?)",
-            (
-                body.voucher_code,
-                body.intent_id,
-                body.attestation_id,
-                "official",
-                "active",
-                body.dst_chain_id,
-                body.minted_amount,
-                time.time(),
-                user["username"],
-                body.note,
-            ),
-        )
-        conn.commit()
-        return get_voucher(cur.lastrowid, user)
+    # 乙写口（影子草案）：委托独立旁路服务，与上方甲写口（正式铸证）分口，禁止混用。
+    # 影子只许落 shadow/draft 草案，待见证封存升正后再投影进正式绿栏。
+    return create_shadow_mint(
+        voucher_code=body.voucher_code,
+        intent_id=body.intent_id,
+        attestation_id=body.attestation_id,
+        dst_chain_id=body.dst_chain_id,
+        minted_amount=body.minted_amount,
+        note=body.note,
+        user=user,
+    )
